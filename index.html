@@ -428,6 +428,27 @@
       margin-right: 1px;
       opacity: 0.7;
     }
+    .cart-actions {
+      display: grid;
+      grid-template-columns: minmax(80px, 38fr) 62fr;
+      gap: 10px;
+    }
+    .btn-customer-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      background: var(--paper-card);
+      color: var(--ink-soft);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-customer-screen:hover { background: var(--paper-raised); }
+    .btn-customer-screen:active { transform: scale(0.97); }
     .btn-settle-full {
       width: 100%;
       background: var(--coral);
@@ -1983,11 +2004,23 @@
       .cart-panel-total .cpt-value {
         font-size: 22px;
       }
-      .btn-settle-full {
-        width: auto;
-        min-width: 112px;
+      .order-cart-panel:not(.is-open) .cart-actions {
+        flex: 0 1 min(62%, 300px);
+        min-width: 174px;
+        gap: 8px;
+      }
+      .order-cart-panel:not(.is-open) .btn-settle-full {
         min-height: 44px;
-        padding: 11px 18px;
+        padding: 8px;
+      }
+      .order-cart-panel:not(.is-open) .cart-panel-footer {
+        padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+      @media (max-width: 520px) {
+        .order-cart-panel:not(.is-open) .cart-panel-footer { padding-inline: 10px; gap: 8px; }
+        .order-cart-panel:not(.is-open) .cart-panel-total { flex-direction: column; line-height: 1.15; }
+        .order-cart-panel:not(.is-open) .cpt-value { font-size: 19px; }
+        .order-cart-panel:not(.is-open) .btn-customer-screen { font-size: 13px; gap: 3px; }
       }
       .order-cart-panel.is-open .cart-panel-footer {
         display: block;
@@ -1999,11 +2032,6 @@
       }
       .order-cart-panel.is-open .cart-panel-total .cpt-value {
         font-size: 26px;
-      }
-      .order-cart-panel.is-open .btn-settle-full {
-        width: 100%;
-        min-height: 48px;
-        padding: 14px;
       }
       .mobile-cart-backdrop {
         display: none;
@@ -4857,7 +4885,6 @@
           '<input id="orderSearch" type="search" placeholder="搜索商品名或 IP" aria-label="跨分类搜索商品" oninput="searchOrderProducts(this.value)">' +
           '<button type="button" id="sinkSoldOutBtn" class="catalog-toggle-btn' + (orderSinkSoldOut ? ' active' : '') + '" onclick="toggleSinkSoldOut()" title="将售罄商品排到末尾">售罄沉底</button>' +
           '<button type="button" id="quickStockModeBtn" class="catalog-toggle-btn' + (quickStockEditMode ? ' active' : '') + '" onclick="toggleQuickStockMode()" title="开启后点击商品可直接调整库存">快调库存</button>' +
-          '<button type="button" class="catalog-toggle-btn" onclick="openCustomerScreen()" title="打开面向顾客的清单与大屏收款码">顾客屏</button>' +
           '<div class="display-mode-bar">' +
           Object.entries({large:'大', medium:'中', small:'小', list:'列表'}).map(([mode, label]) =>
             '<button class="display-mode-btn' + (orderDisplayMode === mode ? ' active' : '') + '" onclick="switchDisplayMode(\'' + mode + '\')">' + label + '</button>').join('') +
@@ -5072,7 +5099,12 @@
               '<span class="cpt-label">合计</span>' +
               '<span class="cpt-value">' + (cartCount > 0 ? cartTotal.toFixed(2) : '0.00') + '</span>' +
             '</div>' +
-            '<button class="btn-settle-full" onclick="showSettleModal()" ' + (cartCount === 0 ? 'disabled' : '') + '>结算</button>' +
+            '<div class="cart-actions">' +
+              '<button type="button" class="btn-customer-screen" onclick="openCustomerScreen()" title="打开面向顾客的清单与大屏收款码">' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>顾客屏' +
+              '</button>' +
+              '<button type="button" class="btn-settle-full" onclick="showSettleModal()" ' + (cartCount === 0 ? 'disabled' : '') + '>结算</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
 
