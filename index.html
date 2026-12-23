@@ -1245,16 +1245,29 @@
       line-height: 15px;
     }
     .promo-info button {
-      max-width: 100%;
+      width: 100%;
+      min-width: 0;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      color: inherit;
       min-height: 32px;
       align-content: center;
       font: inherit;
       font-weight: 700;
       text-align: left;
-      overflow-wrap: anywhere;
       cursor: pointer;
     }
+    .promo-info button span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .promo-info button::after {
+      content: '›';
+      font-size: 14px;
+    }
     .promo-info .promo-tag {
+      flex: none;
+      max-width: calc(100% - 18px);
       margin-left: 0;
       line-height: 1.3;
     }
@@ -1479,6 +1492,8 @@
     .product-grid.grid-small .product-card .price { font-size: 12px; }
     .product-grid.grid-small .product-card .meta { font-size: 10px; }
     .product-grid.grid-small .promo-info { min-height: 44px; }
+    .grid-small .gift-detail span:last-child,
+    .grid-small .bundle-detail span:last-child { display: none; }
 
     /* List mode */
     .product-grid.grid-list {
@@ -3084,6 +3099,26 @@
       );
     }
 
+    function showGiftDetail(productId) {
+      const products = DB.getProducts();
+      const gift = products.find(p => p.id === productId);
+      if (!gift) return;
+      const bundle = gift.promotionType === 'bundle_gift';
+      const selected = getPromotionSpendScope(gift) === 'selected';
+      const rule = bundle ? '集齐以下商品后自动赠送'
+        : (selected ? '以下商品合计' : '整单') + '满¥' + (gift.promotionThreshold || 0) + '自动赠送';
+      const rows = bundle || selected ? (gift.promotionLinkedItems || []).map(id => {
+        const item = products.find(p => p.id === id);
+        return '<li>' + escHtml(item ? item.name : '商品已移除') + '</li>';
+      }).join('') : '';
+      openModal((bundle ? '组合赠' : '满赠') + '详情 - ' + gift.name,
+        '<strong>' + escHtml(rule) + '</strong>' +
+        (rows ? '<ul style="padding-left:20px;line-height:1.8;overflow-wrap:anywhere">' + rows + '</ul>' : '') +
+        '<div style="margin-top:12px">赠品' + getPromotionStandaloneText(gift) + '</div>',
+        '<button class="btn-primary" onclick="closeModal()">知道了</button>'
+      );
+    }
+
     function showBundlePromotionDetail(id) {
       const promos = getAllBundlePromotions(DB.getProducts());
       const promo = promos.find(function(p) { return p.id === id; });
@@ -3496,16 +3531,18 @@
                   ${setDesc}
                   ${promoDesc}
                   ${bundleDesc}
-                  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">
-                    <button class="btn-sm btn-secondary" style="padding:3px 9px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="showEditProductModal(this.dataset.key)">编辑</button>
-                    <button class="btn-sm btn-secondary" style="padding:3px 9px;min-height:28px;font-size:12px;${promoBtnStyle}" data-key="${escHtml(p.id)}" onclick="showPromotionModal(this.dataset.key)">${promoBtnText}</button>
-                    ${!isSetProduct(p) ? `<button class="btn-sm btn-secondary" style="padding:3px 9px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="showQuickStockModal(this.dataset.key)" title="快捷调整库存">库存</button>` : ''}
-                    <button class="btn-sm btn-secondary" style="padding:3px 9px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="duplicateProductItem(this.dataset.key)" title="复制同系列商品">复制</button>
+                  <div style="display:flex;gap:4px;margin-top:8px">
+                    <button class="btn-sm btn-secondary" style="padding:3px 7px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="showEditProductModal(this.dataset.key)">编辑</button>
+                    <button class="btn-sm btn-secondary" style="padding:3px 7px;min-height:28px;font-size:12px;${promoBtnStyle}" data-key="${escHtml(p.id)}" onclick="showPromotionModal(this.dataset.key)">${promoBtnText}</button>
+                    ${!isSetProduct(p) ? `<button class="btn-sm btn-secondary" style="padding:3px 7px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="showQuickStockModal(this.dataset.key)" title="快捷调整库存">库存</button>` : ''}
+                    <button class="btn-sm btn-secondary" style="padding:3px 7px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="duplicateProductItem(this.dataset.key)" title="复制同系列商品">复制</button>
+                  </div>
+                  <div style="display:flex;gap:4px;margin-top:4px">
                     ${!searchWords.length && catAllProds.length > 1 ? `
                       <button class="btn-sm btn-secondary" style="padding:3px 6px;min-height:28px;font-size:12px" title="上移" data-key="${escHtml(p.id)}" onclick="moveProductOrder(this.dataset.key, -1)" ${catIdx === 0 ? 'disabled' : ''}>&uarr;</button>
                       <button class="btn-sm btn-secondary" style="padding:3px 6px;min-height:28px;font-size:12px" title="下移" data-key="${escHtml(p.id)}" onclick="moveProductOrder(this.dataset.key, 1)" ${catIdx === catAllProds.length - 1 ? 'disabled' : ''}>&darr;</button>
                     ` : ''}
-                    <button class="btn-sm btn-danger" style="padding:3px 9px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="deleteProductConfirm(this.dataset.key)">删除</button>
+                    <button class="btn-sm btn-danger" style="padding:3px 7px;min-height:28px;font-size:12px" data-key="${escHtml(p.id)}" onclick="deleteProductConfirm(this.dataset.key)">删除</button>
                   </div>
                 </div>
               </div>`;
@@ -4946,13 +4983,17 @@
           const hints = [];
           if (isSetProduct(p)) {
             hints.push('<button type="button" class="set-detail" data-key="' + escHtml(p.id) + '" onclick="event.stopPropagation();showSetDetail(this.dataset.key)">' +
-              '<span class="promo-tag promo-tag-set">Set</span><span>' + escHtml(getSetItemsText(p.setItems, products)) + '</span></button>');
+              '<span class="promo-tag promo-tag-set">Set</span><span>' + normalizeSetItems(p.setItems).length + '款</span></button>');
           }
           if (p.promotionType === 'spend_threshold' || p.promotionType === 'bundle_gift') {
             const tag = p.promotionType === 'spend_threshold'
               ? '<span class="promo-tag promo-tag-spend">满¥' + escHtml(p.promotionThreshold || 0) + '赠</span>'
               : '<span class="promo-tag promo-tag-bundle">组合赠</span>';
-            hints.push(tag + '<span>' + escHtml(getPromotionHintText(p, products)) + '</span>');
+            const scope = p.promotionType === 'spend_threshold'
+              ? (getPromotionSpendScope(p) === 'selected' ? '指定商品' : '整单') + ' · '
+              : '';
+            hints.push('<button type="button" class="gift-detail" data-key="' + escHtml(p.id) + '" onclick="event.stopPropagation();showGiftDetail(this.dataset.key)">' +
+              tag + '<span>' + scope + getPromotionStandaloneText(p) + '</span></button>');
           }
           productBundlePromos.forEach(function(bp) {
             const participants = bp.productIds.length === 2 && orderDisplayMode !== 'small'
