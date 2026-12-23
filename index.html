@@ -1130,8 +1130,13 @@
       box-shadow: var(--shadow-card-hover);
     }
     .product-card.is-disabled {
-      opacity: 0.62;
       cursor: not-allowed;
+    }
+    .product-card.is-disabled > img,
+    .product-card.is-disabled > .no-img-placeholder,
+    .product-card.is-disabled .name,
+    .product-card.is-disabled .card-pricing {
+      opacity: 0.62;
       filter: saturate(0.75);
     }
     .product-card.is-low-stock {
@@ -1150,7 +1155,10 @@
       flex: none;
     }
     .product-card .card-body {
-      padding: 10px 10px 12px;
+      padding: 10px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
       overflow-wrap: anywhere;
     }
     .product-card .name {
@@ -1159,6 +1167,16 @@
       line-height: 20px;
       color: var(--ink);
       letter-spacing: 0;
+    }
+    .product-grid:not(.grid-list) .product-card .name {
+      min-height: 40px;
+      flex: 1;
+    }
+    .product-grid:not(.grid-list) .name span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }
     .card-pricing {
       display: flex;
@@ -1216,6 +1234,7 @@
       box-shadow: 0 1px 4px rgba(28,25,23,0.1);
     }
     .promo-tag-spend { background: var(--coral); }
+    .promo-tag-selected { background: #8660b2; }
     .promo-tag-bundle { background: var(--sage); }
     .promo-tag-set { background: var(--sky); }
     .promo-tag-discount { background: var(--gold); }
@@ -1230,51 +1249,72 @@
       margin-left: 4px;
       vertical-align: middle;
     }
-    .promo-info, .promo-info button {
+    .offer-legend {
       display: flex;
+      flex: none;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 3px 5px;
-    }
-    .promo-info {
-      font-size: 10px;
-      color: var(--sage);
+      gap: 4px clamp(8px, 2vw, 18px);
+      padding: 5px 12px;
+      font-size: 11px;
       font-weight: 600;
-      margin-top: 4px;
-      min-height: 32px;
-      line-height: 15px;
+      color: var(--ink-soft);
+      background: var(--paper-card);
+      border-bottom: 1px solid var(--border-soft);
     }
-    .promo-info button {
-      width: 100%;
-      min-width: 0;
-      flex-wrap: nowrap;
+    .offer-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       white-space: nowrap;
-      color: inherit;
-      min-height: 32px;
-      align-content: center;
-      font: inherit;
-      font-weight: 700;
-      text-align: left;
+    }
+    .offer-legend i {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+    .card-badges {
+      position: absolute;
+      z-index: 1;
+      inset: 0 0 auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 2px;
+      pointer-events: none;
+    }
+    .product-card .offer-button {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 0 0 6px;
+      pointer-events: auto;
       cursor: pointer;
     }
-    .promo-info button span {
+    .offer-button .promo-tag {
+      margin: 0;
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      box-shadow: 0 1px 4px rgba(28,25,23,.24);
     }
-    .promo-info button::after {
-      content: '›';
-      font-size: 14px;
+    .offer-button:focus-visible { outline-offset: -2px; }
+    .grid-small .offer-button { padding: 4px 0 0 4px; }
+    .grid-small .card-badges { flex-wrap: wrap; }
+    .grid-small .offer-button { flex: none; max-width: 100%; }
+    .grid-small .offer-button .promo-tag {
+      font-size: 10px;
+      padding: 4px 3px;
     }
-    .promo-info .promo-tag {
-      flex: none;
-      max-width: calc(100% - 18px);
-      margin-left: 0;
-      line-height: 1.3;
-    }
-    .promo-info .set-detail { color: var(--sky); }
-    .promo-info .bundle-detail { color: var(--gold); }
-    @media (pointer: coarse) {
-      .promo-info, .promo-info button { min-height: 44px; }
+    .offer-section { overflow-wrap: anywhere; }
+    .offer-section h4 { margin-bottom: 8px; }
+    .offer-section + .offer-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
     }
     .bundle-selector {
       display: grid;
@@ -1395,10 +1435,8 @@
     }
     /* In-cart live quantity badge on product card */
     .product-cart-badge {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      z-index: 3;
+      flex: none;
+      margin: 6px 6px 0 auto;
       min-width: 24px;
       height: 24px;
       padding: 0 7px;
@@ -1418,17 +1456,14 @@
       display: inline-flex;
     }
     .grid-small .product-cart-badge {
-      top: 4px;
-      left: 4px;
+      margin: 4px 4px 0 auto;
       min-width: 20px;
       height: 20px;
       padding: 0 5px;
       font-size: 10px;
     }
-    .grid-list .product-cart-badge {
-      position: static;
-      flex-shrink: 0;
-    }
+    .grid-list .card-badges { right: 4px; }
+    .grid-list .product-card:has(.product-cart-badge.is-visible) .card-body { padding-right: 46px; }
     .order-line-items { margin: 8px 0; padding-left: 22px; line-height: 1.6; }
     .order-item-details summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
     .display-mode-bar {
@@ -1473,10 +1508,9 @@
     }
     .product-grid.grid-large .product-card img,
     .product-grid.grid-large .product-card .no-img-placeholder { aspect-ratio: 1; }
-    .product-grid.grid-large .product-card .card-body { padding: 12px 14px 14px; }
-    .product-grid.grid-large .product-card .name { font-size: 15px; line-height: 22px; }
+    .product-grid.grid-large .product-card .card-body { padding: 12px 14px 8px; }
+    .product-grid.grid-large .product-card .name { font-size: 15px; line-height: 22px; min-height: 44px; }
     .product-grid.grid-large .product-card .price { font-size: 17px; }
-    .product-grid.grid-large .promo-info { font-size: 11px; line-height: 17px; }
     .product-grid.grid-large .product-card .meta { font-size: 12px; line-height: 18px; }
 
     .product-grid.grid-small {
@@ -1491,9 +1525,6 @@
     .product-grid.grid-small .card-pricing { min-height: 16px; }
     .product-grid.grid-small .product-card .price { font-size: 12px; }
     .product-grid.grid-small .product-card .meta { font-size: 10px; }
-    .product-grid.grid-small .promo-info { min-height: 44px; }
-    .grid-small .gift-detail span:last-child,
-    .grid-small .bundle-detail span:last-child { display: none; }
 
     /* List mode */
     .product-grid.grid-list {
@@ -1529,19 +1560,25 @@
     .product-grid.grid-list .product-card .name {
       font-size: 14px;
     }
+    .list-product-info {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      column-gap: 12px;
+      min-width: 0;
+    }
+    .list-product-info .offer-button {
+      align-items: center;
+      padding: 0;
+      max-width: 100%;
+    }
+    .list-product-info .promo-tag { box-shadow: none; }
     .product-grid.grid-list .card-pricing {
       margin-top: 0;
       flex-direction: column;
       align-items: flex-end;
     }
     .product-grid.grid-list .product-card .price { font-size: 16px; }
-    .product-grid.grid-list .promo-info {
-      grid-column: 1 / -1;
-      margin-top: 0;
-    }
-    .product-grid.grid-list .promo-info:empty {
-      display: none;
-    }
 
     /* Cart Bar */
     .cart-bar {
@@ -3079,6 +3116,10 @@
       const products = DB.getProducts();
       const product = products.find(function(p) { return p.id === productId; });
       if (!product || !isSetProduct(product)) return;
+      openOfferModal('Set 详情 - ' + product.name, setDetailHtml(product, products));
+    }
+
+    function setDetailHtml(product, products) {
       const setItems = hydrateSetItems(product.setItems, products);
       const rows = setItems.map(function(item) {
         const component = products.find(function(p) { return p.id === item.productId; });
@@ -3088,21 +3129,15 @@
           '<span style="white-space:nowrap;color:var(--ink-soft)">&yen;' + price + ' / 件</span>' +
         '</div>';
       }).join('');
-      openModal('Set 详情 - ' + product.name,
-        '<div style="font-size:13px;color:var(--ink-muted);margin-bottom:10px">包含商品</div>' +
+      return '<div style="font-size:13px;color:var(--ink-muted);margin-bottom:10px">包含商品</div>' +
         rows +
         '<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:14px;font-weight:700">' +
           '<span>Set 售价</span><span style="color:var(--coral)">&yen;' + Number(product.price || 0).toFixed(2) + '</span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--ink-muted)">当前组件库存可售 ' + getSetAvailability(product, products) + ' 套</div>',
-        '<button class="btn-primary" onclick="closeModal()">知道了</button>'
-      );
+        '<div style="font-size:12px;color:var(--ink-muted)">当前组件库存可售 ' + getSetAvailability(product, products) + ' 套</div>';
     }
 
-    function showGiftDetail(productId) {
-      const products = DB.getProducts();
-      const gift = products.find(p => p.id === productId);
-      if (!gift) return;
+    function giftDetailHtml(gift, products) {
       const bundle = gift.promotionType === 'bundle_gift';
       const selected = getPromotionSpendScope(gift) === 'selected';
       const rule = bundle ? '集齐以下商品后自动赠送'
@@ -3111,35 +3146,59 @@
         const item = products.find(p => p.id === id);
         return '<li>' + escHtml(item ? item.name : '商品已移除') + '</li>';
       }).join('') : '';
-      openModal((bundle ? '组合赠' : '满赠') + '详情 - ' + gift.name,
-        '<strong>' + escHtml(rule) + '</strong>' +
+      return '<strong>' + escHtml(rule) + '</strong>' +
         (rows ? '<ul style="padding-left:20px;line-height:1.8;overflow-wrap:anywhere">' + rows + '</ul>' : '') +
-        '<div style="margin-top:12px">赠品' + getPromotionStandaloneText(gift) + '</div>',
-        '<button class="btn-primary" onclick="closeModal()">知道了</button>'
-      );
+        '<div style="margin-top:12px">赠品' + getPromotionStandaloneText(gift) + '</div>';
     }
 
-    function showBundlePromotionDetail(id) {
-      const promos = getAllBundlePromotions(DB.getProducts());
-      const promo = promos.find(function(p) { return p.id === id; });
-      if (!promo) return;
-      const products = DB.getProducts();
+    function bundleDetailHtml(promo, products) {
       const rows = getBundlePromotionProducts(promo, products).map(function(product) {
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:13px">' +
           '<span><strong>' + escHtml(product.name) + '</strong></span>' +
           '<span style="white-space:nowrap;color:var(--ink-soft)">&yen;' + Number(product.price || 0).toFixed(2) + '</span>' +
         '</div>';
       }).join('');
-      openModal('组合惠详情',
-        '<div style="font-size:14px;font-weight:800;color:var(--gold);margin-bottom:8px">' + escHtml(getBundlePromotionLabel(promo, products)) + '</div>' +
+      return '<div style="font-size:14px;font-weight:800;color:var(--gold);margin-bottom:8px">' + escHtml(getBundlePromotionLabel(promo, products)) + '</div>' +
         '<div style="font-size:13px;color:var(--ink-muted);margin-bottom:10px">组合商品</div>' +
         rows +
         '<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:14px;font-weight:700">' +
           '<span>优惠方式</span><span style="color:var(--coral)">' + escHtml(getBundleDiscountText(promo)) + '</span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--ink-muted)">购买以上商品各至少 1 件后，优惠只作用于这组商品小计。</div>',
-        '<button class="btn-primary" onclick="closeModal()">知道了</button>'
-      );
+        '<div style="font-size:12px;color:var(--ink-muted)">购买以上商品各至少 1 件后，优惠只作用于这组商品小计。</div>';
+    }
+
+    function openOfferModal(title, html) {
+      openModal(title, html, '<button class="btn-primary" onclick="closeModal()">知道了</button>');
+    }
+
+    function productOffers(product, bundles) {
+      const offers = [];
+      if (product.promotionType === 'spend_threshold') {
+        const selected = getPromotionSpendScope(product) === 'selected';
+        const scope = selected ? '指定' : '整单';
+        const amount = (product.promotionThreshold || 0) + '赠';
+        offers.push({ label: scope + '满' + amount, compactLabel: scope + amount,
+          tone: selected ? 'selected' : 'spend', render: giftDetailHtml, item: product });
+      }
+      if (isSetProduct(product)) offers.push({ label: 'Set', tone: 'set', render: setDetailHtml, item: product });
+      if (product.promotionType === 'bundle_gift') {
+        offers.push({ label: '组合赠', tone: 'bundle', render: giftDetailHtml, item: product });
+      }
+      for (const item of bundles) offers.push({ label: '组合惠', tone: 'discount', render: bundleDetailHtml, item });
+      return offers;
+    }
+
+    function showProductOffers(id) {
+      const product = orderCatalogProducts.find(p => p.id === id);
+      if (!product) return;
+      const offers = productOffers(product, orderCatalogPromotions.get(id) || []);
+      if (!offers.length) return;
+      const title = offers.length > 1 ? '优惠' : offers[0].label;
+      const body = offers.map(offer => {
+        const heading = offers.length > 1 && offer.tone !== 'discount' ? '<h4>' + escHtml(offer.label) + '</h4>' : '';
+        return '<section class="offer-section">' + heading + offer.render(offer.item, orderCatalogProducts) + '</section>';
+      }).join('');
+      openOfferModal(title + '详情 - ' + product.name, body);
     }
 
     // iPad-safe file download
@@ -4926,7 +4985,15 @@
           Object.entries({large:'大', medium:'中', small:'小', list:'列表'}).map(([mode, label]) =>
             '<button class="display-mode-btn' + (orderDisplayMode === mode ? ' active' : '') + '" onclick="switchDisplayMode(\'' + mode + '\')">' + label + '</button>').join('') +
           '</div>' +
-        '</div><div class="product-grid' + gridClass + '">' + buildOrderGrid() + '</div></div>';
+        '</div>' +
+        '<div class="offer-legend" role="group" aria-label="优惠角标说明">' +
+          '<span><i class="promo-tag-spend"></i>整单满赠</span>' +
+          '<span><i class="promo-tag-selected"></i>指定商品满赠</span>' +
+          '<span><i class="promo-tag-bundle"></i>组合赠</span>' +
+          '<span><i class="promo-tag-set"></i>Set</span>' +
+          '<span><i class="promo-tag-discount"></i>组合惠</span>' +
+        '</div>' +
+        '<div class="product-grid' + gridClass + '">' + buildOrderGrid() + '</div></div>';
     }
 
     function searchOrderProducts(value) {
@@ -4980,43 +5047,27 @@
           const stockText = availableQty <= 0
             ? (isSetProduct(p) ? '组件库存不足' : '已售罄')
             : (isSetProduct(p) ? '可售' + availableQty + '套' : (availableQty <= 3 ? '仅剩' + availableQty + '件' : ''));
-          const hints = [];
-          if (isSetProduct(p)) {
-            hints.push('<button type="button" class="set-detail" data-key="' + escHtml(p.id) + '" onclick="event.stopPropagation();showSetDetail(this.dataset.key)">' +
-              '<span class="promo-tag promo-tag-set">Set</span><span>' + normalizeSetItems(p.setItems).length + '款</span></button>');
-          }
-          if (p.promotionType === 'spend_threshold' || p.promotionType === 'bundle_gift') {
-            const tag = p.promotionType === 'spend_threshold'
-              ? '<span class="promo-tag promo-tag-spend">满¥' + escHtml(p.promotionThreshold || 0) + '赠</span>'
-              : '<span class="promo-tag promo-tag-bundle">组合赠</span>';
-            const scope = p.promotionType === 'spend_threshold'
-              ? (getPromotionSpendScope(p) === 'selected' ? '指定商品' : '整单') + ' · '
-              : '';
-            hints.push('<button type="button" class="gift-detail" data-key="' + escHtml(p.id) + '" onclick="event.stopPropagation();showGiftDetail(this.dataset.key)">' +
-              tag + '<span>' + scope + getPromotionStandaloneText(p) + '</span></button>');
-          }
-          productBundlePromos.forEach(function(bp) {
-            const participants = bp.productIds.length === 2 && orderDisplayMode !== 'small'
-              ? getBundlePromotionProductsText(bp, products)
-              : '集齐' + bp.productIds.length + '款';
-            const summary = [bp.name, participants, getBundleDiscountText(bp)].filter(Boolean).join(' · ');
-            hints.push('<button type="button" class="bundle-detail" data-key="' + escHtml(bp.id) + '" onclick="event.stopPropagation();showBundlePromotionDetail(this.dataset.key)">' +
-              '<span class="promo-tag promo-tag-discount">组合惠#' + (bp.number || '?') + '</span>' +
-              '<span>' + escHtml(summary) + '</span></button>');
-          });
-          const promoHint = '<div class="promo-info">' + hints.join('') + '</div>';
+          const offers = productOffers(p, productBundlePromos);
+          const first = offers[0];
+          const label = orderDisplayMode === 'small' && first?.compactLabel ? first.compactLabel : first?.label;
+          const extra = offers.length > 1 ? ' +' + (offers.length - 1) : '';
+          const promoHint = first ?
+            '<button type="button" class="offer-button" aria-haspopup="dialog" aria-label="' + escHtml(p.name + '，查看' + first.label + extra + '详情') +
+            '" data-key="' + escHtml(p.id) + '" onclick="event.stopPropagation();showProductOffers(this.dataset.key)">' +
+            '<span class="promo-tag promo-tag-' + first.tone + '">' + escHtml(label + extra) + '</span></button>' : '';
           const stockMeta = stockText ? '<div class="meta ' + stockClass + '">' + escHtml(stockText) + '</div>' : '';
           const standaloneAllowed = canPromotionStandalone(p);
+          const listMode = orderDisplayMode === 'list';
+          const name = '<div class="name" title="' + escHtml(p.name) + '"><span>' + escHtml(p.name) + '</span></div>';
           const disabled = (availableQty <= 0) || (p.promotionType && !standaloneAllowed);
           const stateClass = (disabled ? ' is-disabled' : '') + (availableQty <= 0 ? ' is-sold-out' : '') + (availableQty > 0 && availableQty <= 3 ? ' is-low-stock' : '') + (p.promotionType && !standaloneAllowed ? ' is-gift-only' : '');
           gridHtml +=
             '<div class="product-card' + stateClass + '" data-key="' + escHtml(p.id) + '" onclick="addToCart(this.dataset.key)">' +
-              '<span class="product-cart-badge"></span>' +
+              '<div class="card-badges">' + (listMode ? '' : promoHint) + '<span class="product-cart-badge"></span></div>' +
               (safeImage(p.imageBase64) ? '<img src="' + safeImage(p.imageBase64) + '" alt="' + escHtml(p.name) + '" loading="lazy">' : '<div class="no-img-placeholder">无图</div>') +
               '<div class="card-body">' +
-                '<div class="name">' + escHtml(p.name) + '</div>' +
+                (listMode ? '<div class="list-product-info">' + name + promoHint + '</div>' : name) +
                 '<div class="card-pricing"><div class="price">' + escHtml(p.price) + '</div>' + stockMeta + '</div>' +
-                promoHint +
               '</div>' +
             '</div>';
         });
