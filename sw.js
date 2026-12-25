@@ -1,7 +1,7 @@
 const assets = ["index.html","manifest.webmanifest","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png"];
 const scope = self.registration.scope;
 const prefix = 'stall-helper:' + scope + ':';
-const cacheName = prefix + '4080676e34d73da0';
+const cacheName = prefix + '3a6f14f68a2b188c';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

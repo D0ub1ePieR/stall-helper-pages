@@ -2860,18 +2860,26 @@
     }
 
     function getPromotionSpendScope(product) {
-      return product && product.promotionSpendScope === 'selected' ? 'selected' : 'order';
+      return product && ['selected', 'category', 'exclude_category'].includes(product.promotionSpendScope)
+        ? product.promotionSpendScope : 'order';
     }
 
     function getSpendThresholdScopeText(product, products) {
       if (!product || product.promotionType !== 'spend_threshold') return '';
-      if (getPromotionSpendScope(product) !== 'selected') return '整单满¥' + (product.promotionThreshold || '?');
+      const scope = getPromotionSpendScope(product);
+      const threshold = (product.promotionRepeat ? '每满¥' : '满¥') + (product.promotionThreshold || '?')
+        + (product.promotionRepeat && product.promotionMaxQty ? '（最多' + product.promotionMaxQty + '件）' : '');
+      if (scope === 'order') return '整单' + threshold;
+      if (scope !== 'selected') {
+        const category = DB.getCategories().find(c => c.id === product.promotionCategoryId);
+        return (scope === 'exclude_category' ? '非' : '') + (category ? category.name : '已移除分类') + '商品' + threshold;
+      }
       const allProducts = products || DB.getProducts();
       const names = (product.promotionLinkedItems || []).map(function(id) {
         const linked = allProducts.find(function(p) { return p.id === id; });
         return linked && linked.name;
       }).filter(Boolean);
-      return '指定商品满¥' + (product.promotionThreshold || '?') + (names.length ? '：' + names.join(' + ') : '');
+      return '指定商品' + threshold + (names.length ? '：' + names.join(' + ') : '');
     }
 
     function getBundleDiscountText(promo) {
@@ -3141,7 +3149,7 @@
       const bundle = gift.promotionType === 'bundle_gift';
       const selected = getPromotionSpendScope(gift) === 'selected';
       const rule = bundle ? '集齐以下商品后自动赠送'
-        : (selected ? '以下商品合计' : '整单') + '满¥' + (gift.promotionThreshold || 0) + '自动赠送';
+        : (selected ? '以下商品合计满¥' + gift.promotionThreshold : getSpendThresholdScopeText(gift, products)) + '自动赠送1件';
       const rows = bundle || selected ? (gift.promotionLinkedItems || []).map(id => {
         const item = products.find(p => p.id === id);
         return '<li>' + escHtml(item ? item.name : '商品已移除') + '</li>';
@@ -3175,9 +3183,9 @@
       const offers = [];
       if (product.promotionType === 'spend_threshold') {
         const selected = getPromotionSpendScope(product) === 'selected';
-        const scope = selected ? '指定' : '整单';
+        const scope = getPromotionSpendScope(product) === 'order' ? '整单' : '指定';
         const amount = (product.promotionThreshold || 0) + '赠';
-        offers.push({ label: scope + '满' + amount, compactLabel: scope + amount,
+        offers.push({ label: scope + (product.promotionRepeat ? '每满' : '满') + amount, compactLabel: scope + (product.promotionRepeat ? '每满' : '') + amount,
           tone: selected ? 'selected' : 'spend', render: giftDetailHtml, item: product });
       }
       if (isSetProduct(product)) offers.push({ label: 'Set', tone: 'set', render: setDetailHtml, item: product });
@@ -3773,7 +3781,12 @@
         }
         requireValue(optional(p.promotionType, v => ['', 'spend_threshold', 'bundle_gift', 'bundle_discount'].includes(v))
           && optional(p.promotionLinkedItems, ids) && optional(p.promotionAllowStandalone, v => typeof v === 'boolean')
-          && optional(p.promotionSpendScope, v => ['order', 'selected'].includes(v)), '商品促销字段无效');
+          && optional(p.promotionSpendScope, v => ['order', 'selected', 'category', 'exclude_category'].includes(v))
+          && optional(p.promotionRepeat, v => typeof v === 'boolean')
+          && optional(p.promotionMaxQty, positiveInt), '商品促销字段无效');
+        if (['category', 'exclude_category'].includes(p.promotionSpendScope)) {
+          requireValue(categories.has(p.promotionCategoryId), '满赠引用了不存在的分类');
+        }
         const links = p.promotionLinkedItems || [];
         if (p.promotionType === 'spend_threshold') requireValue(nonnegative(p.promotionThreshold) && p.promotionThreshold > 0, '满赠门槛无效');
         if (p.promotionType === 'bundle_discount') requireValue(discount(p.promotionDiscountMode || 'percent', p.promotionDiscountValue), '旧版组合优惠值无效');
@@ -4585,11 +4598,18 @@
       return 0;
     }
 
-    function getSpendThresholdSubtotal(product) {
-      const scopedIds = new Set(product && getPromotionSpendScope(product) === 'selected' ? (product.promotionLinkedItems || []) : []);
-      if (getPromotionSpendScope(product) === 'selected' && scopedIds.size === 0) return 0;
+    function getSpendThresholdSubtotal(product, products = DB.getProducts()) {
+      const scope = getPromotionSpendScope(product);
+      let scopedIds = null;
+      if (scope === 'selected') scopedIds = new Set(product.promotionLinkedItems || []);
+      if (scope === 'category' || scope === 'exclude_category') {
+        if (!DB.getCategories().some(c => c.id === product.promotionCategoryId)) return 0;
+        scopedIds = new Set(products.filter(p =>
+          (p.category === product.promotionCategoryId) === (scope === 'category')
+        ).map(p => p.id));
+      }
       return orderCart.reduce(function(sum, item) {
-        if (scopedIds.size > 0 && !scopedIds.has(item.productId)) return sum;
+        if (scopedIds && !scopedIds.has(item.productId)) return sum;
         return sum + getSpendableCartItemSubtotal(item);
       }, 0);
     }
@@ -4681,9 +4701,11 @@
       allProducts.forEach(function(prod) {
         if (prod.promotionType !== 'spend_threshold' || !prod.promotionThreshold) return;
         const alreadyAuto = orderCart.find(i => i.productId === prod.id && i.autoAdded);
-        const spendSubtotal = getSpendThresholdSubtotal(prod);
+        const spendSubtotal = getSpendThresholdSubtotal(prod, allProducts);
         const giftNote = getSpendThresholdScopeText(prod, allProducts) + '赠送';
-        if (spendSubtotal >= prod.promotionThreshold) {
+        const steps = Math.floor(Math.round(spendSubtotal * 100) / Math.max(1, Math.round(prod.promotionThreshold * 100)));
+        const giftQty = prod.promotionRepeat ? Math.min(steps, prod.promotionMaxQty || Infinity) : Math.min(steps, 1);
+        if (giftQty > 0) {
           if (waivedPromoIds.has(prod.id)) {
             if (alreadyAuto) orderCart.splice(orderCart.indexOf(alreadyAuto), 1);
             waivedAvailableGifts.push({ id: prod.id, name: prod.name });
@@ -4691,7 +4713,7 @@
           }
           if (!alreadyAuto) {
             orderCart.push({
-              productId: prod.id, name: prod.name, price: 0, qty: 1, discount: 1.0, discountAmount: 0,
+              productId: prod.id, name: prod.name, price: 0, qty: giftQty, discount: 1.0, discountAmount: 0,
               ipName: prod.ipName, productType: prod.productType,
               autoAdded: true, giftLabel: '满额赠送',
               promotionSourceId: prod.id,
@@ -4699,7 +4721,7 @@
             });
           } else {
             alreadyAuto.price = 0;
-            alreadyAuto.qty = 1;
+            alreadyAuto.qty = giftQty;
             alreadyAuto.giftLabel = '满额赠送';
             alreadyAuto.promotionSourceId = prod.id;
             alreadyAuto.promotionNote = giftNote;
@@ -5120,7 +5142,7 @@
             sub = getItemSubtotal(item).toFixed(2);
             var discountLabel = getCartItemDiscountLabel(item);
             priceDisplay = isFullGift
-              ? '<span style="color:var(--sage);font-weight:700">¥0 赠送</span>'
+              ? '<span style="color:var(--sage);font-weight:700">¥0 赠送 × ' + escHtml(item.qty) + '</span>'
               : '&yen;' + sub + (discountLabel !== '原价' ? ' <span style="color:var(--gold)">' + escHtml(discountLabel) + '</span>' : '');
           }
 
@@ -7217,11 +7239,17 @@
           '<div class="form-group"><label>满额门槛（元）</label><input id="promoThreshold" type="number" min="0" step="0.01" placeholder="如：100" value="' + escHtml(pThreshold) + '"></div>' +
           '<div class="form-group"><label>累计范围</label>' +
             '<select id="promoSpendScope" onchange="togglePromoFields()">' +
-              '<option value="order"' + (pSpendScope !== 'selected' ? ' selected' : '') + '>整单金额</option>' +
+              '<option value="order"' + (pSpendScope === 'order' ? ' selected' : '') + '>整单金额</option>' +
+              '<option value="category"' + (pSpendScope === 'category' ? ' selected' : '') + '>仅指定分类</option>' +
+              '<option value="exclude_category"' + (pSpendScope === 'exclude_category' ? ' selected' : '') + '>排除指定分类</option>' +
               '<option value="selected"' + (pSpendScope === 'selected' ? ' selected' : '') + '>指定商品小计</option>' +
             '</select>' +
           '</div>' +
-          '<p id="promoThresholdHint" style="font-size:12px;color:#57534e;margin-top:-10px;margin-bottom:14px">' + (pSpendScope === 'selected' ? '勾选商品的实付小计达到门槛后，该商品自动以¥0加入购物车' : '购物车整单实付金额达到门槛后，该商品自动以¥0加入购物车') + '</p>' +
+          '<div class="form-group" id="promoCategoryGroup" style="display:' + (['category','exclude_category'].includes(pSpendScope) ? 'block' : 'none') + '"><label>商品分类</label><select id="promoCategory">' +
+            DB.getCategories().map(c => '<option value="' + escHtml(c.id) + '"' + (c.id === prod.promotionCategoryId ? ' selected' : '') + '>' + escHtml(c.name) + '</option>').join('') +
+          '</select></div>' +
+          '<label><input type="checkbox" id="promoRepeat"' + (prod.promotionRepeat ? ' checked' : '') + '> 每满一次再送一件</label>' +
+          '<div class="form-group"><label>重复满赠每单上限（留空不限）</label><input id="promoMaxQty" type="number" min="1" step="1" value="' + escHtml(prod.promotionMaxQty || '') + '"></div>' +
         '</div>' +
         '<div id="promoLinkedGroup" style="display:' + (showLinkedGroup ? 'block' : 'none') + '">' +
           '<div class="form-group"><label id="promoLinkedLabel">' + linkedLabelText + '</label>' +
@@ -7262,12 +7290,7 @@
           ? '搭配商品（本商品 + 勾选商品一起购买时，对这组商品优惠）'
           : '触发商品（勾选后，这些商品在购物车中时本商品变为赠送）';
       }
-      const hint = document.getElementById('promoThresholdHint');
-      if (hint) {
-        hint.textContent = spendScope === 'selected'
-          ? '勾选商品的实付小计达到门槛后，该商品自动以¥0加入购物车'
-          : '购物车整单实付金额达到门槛后，该商品自动以¥0加入购物车';
-      }
+      document.getElementById('promoCategoryGroup').style.display = ['category', 'exclude_category'].includes(spendScope) ? 'block' : 'none';
     }
 
     function toggleBundleCard(el) {
@@ -7278,7 +7301,7 @@
 
     async function savePromotion(id) {
       const type = document.getElementById('promoType').value;
-      const data = { promotionType: type || null };
+      const data = { promotionType: type || null, promotionCategoryId: null, promotionRepeat: null, promotionMaxQty: null };
 
       if (type === 'spend_threshold') {
         const threshold = parseFloat(document.getElementById('promoThreshold').value);
@@ -7290,6 +7313,16 @@
         data.promotionThreshold = threshold;
         data.promotionLinkedItems = spendScope === 'selected' ? linked : [];
         data.promotionSpendScope = spendScope;
+        if (['category', 'exclude_category'].includes(spendScope)) {
+          data.promotionCategoryId = document.getElementById('promoCategory').value;
+          if (!data.promotionCategoryId) { showToast('请选择商品分类'); return; }
+        }
+        data.promotionRepeat = document.getElementById('promoRepeat').checked;
+        const cap = document.getElementById('promoMaxQty').value;
+        if (data.promotionRepeat && cap) {
+          if (!Number.isSafeInteger(Number(cap)) || Number(cap) < 1) { showToast('赠品上限须为正整数'); return; }
+          data.promotionMaxQty = Number(cap);
+        }
         data.promotionAllowStandalone = document.getElementById('promoAllowStandalone').checked;
         data.promotionDiscountMode = null;
         data.promotionDiscountValue = null;
@@ -7333,7 +7366,7 @@
     }
 
     async function clearPromotion(id) {
-      if (!await saveChange(() => DB.updateProduct(id, { promotionType: null, promotionThreshold: null, promotionLinkedItems: [], promotionSpendScope: null, promotionAllowStandalone: null, promotionDiscountMode: null, promotionDiscountValue: null }))) return;
+      if (!await saveChange(() => DB.updateProduct(id, { promotionType: null, promotionCategoryId: null, promotionRepeat: null, promotionMaxQty: null, promotionThreshold: null, promotionLinkedItems: [], promotionSpendScope: null, promotionAllowStandalone: null, promotionDiscountMode: null, promotionDiscountValue: null }))) return;
       closeModal();
       showToast('促销已清除');
       renderProductsTab();
